@@ -1,0 +1,66 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unit:
+    strategy:
+      matrix:
+        python: ["3.9", "3.12"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests (fake flatpak)
+        run: python -m unittest discover -s tests -t . -v
+      - name: Installs as a command
+        run: |
+          python -m pip install .
+          fph --version
+          fph --help
+
+  local-repo-smoke:
+    # Real flatpak, made-up app in a local repo, no network.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y flatpak
+      - run: sh tests/smoke_local_repo.sh
+
+  flathub-smoke:
+    # Real flatpak and a real small app from Flathub.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP: com.github.tchx84.Flatseal
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y flatpak
+      - name: Install a small app from Flathub (user)
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub "$APP"
+      - name: fph updates
+        run: python3 -m flatpak_helper updates
+      - name: fph alias add / remove
+        run: |
+          python3 -m flatpak_helper alias add "$APP" fph-smoke-alias
+          grep -q "exec flatpak run $APP" "$HOME/.local/bin/fph-smoke-alias"
+          python3 -m flatpak_helper alias list
+          python3 -m flatpak_helper alias remove fph-smoke-alias
+          test ! -e "$HOME/.local/bin/fph-smoke-alias"
+      - name: fph args set / clear
+        run: |
+          python3 -m flatpak_helper args set "$APP" -- --fph-smoke-test
+          grep "^Exec=.*$APP --fph-smoke-test" "$HOME/.local/share/applications/$APP.desktop"
+          python3 -m flatpak_helper args show
+          python3 -m flatpak_helper args clear "$APP"
+          test ! -e "$HOME/.local/share/applications/$APP.desktop"
+      - name: fph gl and doctor (read-only)
+        run: |
+          python3 -m flatpak_helper gl
+          python3 -m flatpak_helper doctor

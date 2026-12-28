@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flatpak-helper"
+version = "0.1.0"
+description = "fph: version changes before updating, permanent launch options, old NVIDIA GL cleanup and plain commands for Flatpak apps"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "abokhatwamoazz3-sketch and flatpak-helper contributors" }]
+keywords = ["flatpak", "linux", "cli", "nvidia", "desktop"]
+classifiers = [
+  "Environment :: Console",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: System :: Software Distribution",
+]
+
+[project.urls]
+Homepage = "https://github.com/abokhatwamoazz3-sketch/flatpak-helper"
+
+[project.scripts]
+fph = "flatpak_helper.cli:main"
+
+[tool.setuptools]
+packages = ["flatpak_helper"]
